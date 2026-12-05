@@ -1,0 +1,144 @@
+name: Max
+options:
+  bundleIdPrefix: app.max
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+settings:
+  base:
+    SWIFT_VERSION: 6.0
+    SWIFT_STRICT_CONCURRENCY: complete
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+targets:
+  Max:
+    type: application
+    platform: iOS
+    deploymentTarget: "26.0"
+    # AppIdentity.xcconfig also supplies MAX_API_BASE_URL / MAX_WS_URL /
+    # MAX_BACKEND_HOSTS, which Resources/Info.plist expands and
+    # MaxConfiguration.fromBundle() reads. Do not redeclare them under
+    # `settings` below: target settings outrank the xcconfig and would make the
+    # deployment origin unoverridable.
+    configFiles:
+      Debug: Config/AppIdentity.xcconfig
+      Release: Config/AppIdentity.xcconfig
+    sources:
+      - path: .
+        excludes:
+          - Resources/**
+          - Tests/**
+          - README.md
+          - project.yml
+          - Config/**
+          - Clip/**
+          - Features/ChatsV3/S6Clean/**
+          - MaxWidgets/**
+      - path: Resources
+      # The widget snapshot model is shared with the MaxWidgets extension.
+      - path: MaxWidgets/Shared
+    dependencies:
+      - target: MaxWidgets
+        embed: true
+    settings:
+      base:
+        PRODUCT_NAME: Max
+        MARKETING_VERSION: 3.0.0
+        CURRENT_PROJECT_VERSION: 30
+        SWIFT_VERSION: 6.0
+        SWIFT_STRICT_CONCURRENCY: complete
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        INFOPLIST_FILE: Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        GENERATE_LOCALIZATION_SYMBOLS: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Customize > App Icon (design/identity/ios): actool compiles these
+        # sets as alternates and writes CFBundleAlternateIcons for them.
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIcon-Graphite AppIcon-Glass"
+        CODE_SIGN_ENTITLEMENTS: Config/Max.entitlements
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: $(MAX_DEVELOPMENT_TEAM)
+      configs:
+        Debug:
+          ENABLE_TESTABILITY: YES
+  # Home Screen widgets (Duo, Continue Watching, Shared Saves). The app writes
+  # a small snapshot into the shared app group; the extension only reads it.
+  # CI builds unsigned (CODE_SIGNING_ALLOWED=NO for every target), so the app
+  # group entitlement is carried but not enforced there.
+  MaxWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: MaxWidgets
+    info:
+      path: MaxWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Max
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: MaxWidgets/MaxWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.app.max.iphone
+    settings:
+      base:
+        PRODUCT_NAME: MaxWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: app.max.iphone.widgets
+        MARKETING_VERSION: 3.0.0
+        CURRENT_PROJECT_VERSION: 30
+        SWIFT_VERSION: 6.0
+        SWIFT_STRICT_CONCURRENCY: complete
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: $(MAX_DEVELOPMENT_TEAM)
+  MaxTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: Tests/MaxTests
+    dependencies:
+      - target: Max
+    settings:
+      base:
+        PRODUCT_NAME: MaxTests
+        PRODUCT_BUNDLE_IDENTIFIER: app.max.iphone.tests
+        SWIFT_VERSION: 6.0
+        SWIFT_STRICT_CONCURRENCY: complete
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Max.app/Max"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+  MaxUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: Tests/MaxUITests
+    dependencies:
+      - target: Max
+    settings:
+      base:
+        PRODUCT_NAME: MaxUITests
+        PRODUCT_BUNDLE_IDENTIFIER: app.max.iphone.uitests
+        SWIFT_VERSION: 6.0
+        SWIFT_STRICT_CONCURRENCY: complete
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Max:
+    build:
+      targets:
+        Max: all
+        MaxTests: [test]
+    test:
+      targets:
+        - MaxTests
+        - MaxUITests
+      gatherCoverageData: true

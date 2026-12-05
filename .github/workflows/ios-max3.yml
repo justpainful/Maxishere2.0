@@ -1,0 +1,139 @@
+name: iOS Max 3.0
+
+# Universal (iPhone + iPad) unsigned IPA plus demo-world simulator screenshots.
+# The screenshots only ever show the synthetic DemoMaxService world
+# (`-MaxDemoMode YES`); no job contacts the live server.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-max3-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    name: Unsigned universal IPA
+    # iOS 26 Liquid Glass APIs need the Xcode 26 SDK. If macos-26 is ever
+    # unavailable, use macos-15 and select the newest /Applications/Xcode_26*.app.
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode 26
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE"; fi
+          xcodebuild -version
+      - name: Install pinned XcodeGen
+        run: |
+          curl --fail --location --retry 3 --silent --show-error \
+            --output "$RUNNER_TEMP/xcodegen.zip" \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          mkdir -p "$HOME/.local/bin"
+          install -m 0755 "$(find "$RUNNER_TEMP/xcodegen" -type f -name xcodegen -print -quit)" "$HOME/.local/bin/xcodegen"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+      - name: Archive without code signing
+        run: |
+          set -o pipefail
+          xcodebuild -project Max.xcodeproj -scheme Max -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Max.xcarchive" archive -quiet \
+            TARGETED_DEVICE_FAMILY="1,2" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' DEVELOPMENT_TEAM='' \
+            2>&1 | tee "$RUNNER_TEMP/archive.log"
+      - name: Show compiler errors
+        if: failure()
+        run: grep -E "error:" "$RUNNER_TEMP/archive.log" | sort -u | head -150 || true
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/Max.xcarchive/Products/Applications/Max.app" "$RUNNER_TEMP/ipa/Payload/Max.app"
+          /usr/libexec/PlistBuddy -c "Print :UIDeviceFamily" "$RUNNER_TEMP/ipa/Payload/Max.app/Info.plist" || true
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$RUNNER_TEMP/ipa/Payload/Max.app/Info.plist"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/Max-3.0-unsigned.ipa" Payload)
+          shasum -a 256 "$RUNNER_TEMP/Max-3.0-unsigned.ipa" | tee "$RUNNER_TEMP/Max-3.0-unsigned.ipa.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Max-3.0-unsigned-ipa
+          path: |
+            ${{ runner.temp }}/Max-3.0-unsigned.ipa
+            ${{ runner.temp }}/Max-3.0-unsigned.ipa.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  screenshots:
+    name: Simulator screenshots (iPhone + iPad, demo world)
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode 26
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE"; fi
+          xcodebuild -version
+          xcrun simctl list runtimes
+      - name: Install pinned XcodeGen
+        run: |
+          curl --fail --location --retry 3 --silent --show-error \
+            --output "$RUNNER_TEMP/xcodegen.zip" \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          mkdir -p "$HOME/.local/bin"
+          install -m 0755 "$(find "$RUNNER_TEMP/xcodegen" -type f -name xcodegen -print -quit)" "$HOME/.local/bin/xcodegen"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Generate Xcode project
+        working-directory: apps/ios
+        run: xcodegen generate --spec project.yml
+      - name: Build for the simulator
+        working-directory: apps/ios
+        run: |
+          set -o pipefail
+          xcodebuild -project Max.xcodeproj -scheme Max -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" build -quiet \
+            TARGETED_DEVICE_FAMILY="1,2" CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Show compiler errors
+        if: failure()
+        run: grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -150 || true
+      - name: Capture screenshots
+        run: |
+          bash .github/scripts/ios-screenshots.sh \
+            "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Max.app" \
+            "$RUNNER_TEMP/screens"
+      # Compile (not run) the unit and UI test bundles on the same derived
+      # data, so the app is not rebuilt: cheap, and it keeps Tests/ honest.
+      # It runs after the capture so a test-only error never costs the
+      # screenshots, but it still fails the job.
+      - name: Build the test targets
+        id: tests
+        working-directory: apps/ios
+        run: |
+          set -o pipefail
+          xcodebuild -project Max.xcodeproj -scheme Max -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" build-for-testing -quiet \
+            TARGETED_DEVICE_FAMILY="1,2" CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/tests.log"
+      - name: Show test compiler errors
+        if: failure() && steps.tests.outcome == 'failure'
+        run: grep -E "error:" "$RUNNER_TEMP/tests.log" | sort -u | head -150 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Max-3.0-ios-screenshots
+          path: ${{ runner.temp }}/screens
+          if-no-files-found: warn
+          retention-days: 14

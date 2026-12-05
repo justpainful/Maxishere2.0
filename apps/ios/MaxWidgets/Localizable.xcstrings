@@ -1,0 +1,97 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "widget.continue.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "تابع من حيث توقفت." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Pick up where you left off." } }
+      }
+    },
+    "widget.continue.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "لا شيء قيد المشاهدة" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Nothing in progress" } }
+      }
+    },
+    "widget.continue.left %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "متبقٍ %lld د" } },
+        "en": { "stringUnit": { "state": "translated", "value": "%lld min left" } }
+      }
+    },
+    "widget.continue.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "متابعة المشاهدة" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Continue Watching" } }
+      }
+    },
+    "widget.duo.agree": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "اتفاق" } },
+        "en": { "stringUnit": { "state": "translated", "value": "agree" } }
+      }
+    },
+    "widget.duo.bothLoved %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "%lld أحببتماه معًا" } },
+        "en": { "stringUnit": { "state": "translated", "value": "%lld both loved" } }
+      }
+    },
+    "widget.duo.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "مدى اتفاقكما، وما ينتظر تقييمك." } },
+        "en": { "stringUnit": { "state": "translated", "value": "How much you agree, and what is waiting for your score." } }
+      }
+    },
+    "widget.duo.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "الثنائي" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Duo" } }
+      }
+    },
+    "widget.duo.toRate": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "للتقييم" } },
+        "en": { "stringUnit": { "state": "translated", "value": "to rate" } }
+      }
+    },
+    "widget.duo.youAnd %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "أنت و%@" } },
+        "en": { "stringUnit": { "state": "translated", "value": "You and %@" } }
+      }
+    },
+    "widget.saves.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "كل ما حفظتماه معًا." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Everything the two of you saved." } }
+      }
+    },
+    "widget.saves.forBoth": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "محفوظ لكما" } },
+        "en": { "stringUnit": { "state": "translated", "value": "saved for both" } }
+      }
+    },
+    "widget.saves.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": { "stringUnit": { "state": "translated", "value": "المحفوظات المشتركة" } },
+        "en": { "stringUnit": { "state": "translated", "value": "Shared Saves" } }
+      }
+    }
+  },
+  "version": "1.0"
+}
